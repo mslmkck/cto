@@ -1,0 +1,13 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const machine_controller_1 = require("../controllers/machine.controller");
+const auth_1 = require("../middleware/auth");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticate);
+router.get('/', machine_controller_1.getMachines);
+router.get('/:id', machine_controller_1.getMachineById);
+router.post('/', (0, auth_1.authorize)('COMPANY_ADMIN'), machine_controller_1.createMachine);
+router.put('/:id', (0, auth_1.authorize)('COMPANY_ADMIN'), machine_controller_1.updateMachine);
+router.delete('/:id', (0, auth_1.authorize)('COMPANY_ADMIN'), machine_controller_1.deleteMachine);
+exports.default = router;

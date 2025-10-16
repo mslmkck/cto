@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  COMPANY_ADMIN
+  SERVICE_TECH
+}
+
+enum FaultStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FileType {
+  IMAGE
+  VIDEO
+}
+
+model Company {
+  id            String         @id @default(uuid())
+  name          String
+  description   String?
+  contactEmail  String         @map("contact_email")
+  contactPhone  String?        @map("contact_phone")
+  address       String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  
+  users         User[]
+  machines      Machine[]
+  faultRequests FaultRequest[]
+
+  @@map("companies")
+}
+
+model User {
+  id                  String         @id @default(uuid())
+  email               String         @unique
+  password            String
+  name                String
+  role                UserRole       @default(USER)
+  companyId           String?        @map("company_id")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  
+  company             Company?       @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  faultRequests       FaultRequest[] @relation("RequestCreator")
+  assignedRequests    FaultRequest[] @relation("AssignedTechnician")
+  notifications       Notification[]
+
+  @@map("users")
+}
+
+model Machine {
+  id            String         @id @default(uuid())
+  companyId     String         @map("company_id")
+  modelName     String         @map("model_name")
+  category      String
+  serialNumber  String         @map("serial_number")
+  description   String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  faultRequests FaultRequest[]
+
+  @@unique([companyId, serialNumber])
+  @@map("machines")
+}
+
+model FaultRequest {
+  id          String        @id @default(uuid())
+  userId      String        @map("user_id")
+  machineId   String        @map("machine_id")
+  companyId   String        @map("company_id")
+  title       String
+  description String
+  status      FaultStatus   @default(PENDING)
+  priority    Priority      @default(MEDIUM)
+  assignedTo  String?       @map("assigned_to")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  completedAt DateTime?     @map("completed_at")
+  
+  user        User          @relation("RequestCreator", fields: [userId], references: [id], onDelete: Cascade)
+  machine     Machine       @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignedTech User?        @relation("AssignedTechnician", fields: [assignedTo], references: [id], onDelete: SetNull)
+  media       FaultMedia[]
+
+  @@map("fault_requests")
+}
+
+model FaultMedia {
+  id             String       @id @default(uuid())
+  faultRequestId String       @map("fault_request_id")
+  filePath       String       @map("file_path")
+  fileType       FileType     @map("file_type")
+  fileSize       Int          @map("file_size")
+  uploadedAt     DateTime     @default(now()) @map("uploaded_at")
+  
+  faultRequest   FaultRequest @relation(fields: [faultRequestId], references: [id], onDelete: Cascade)
+
+  @@map("fault_media")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}

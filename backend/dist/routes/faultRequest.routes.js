@@ -1,0 +1,15 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const faultRequest_controller_1 = require("../controllers/faultRequest.controller");
+const auth_1 = require("../middleware/auth");
+const upload_1 = require("../middleware/upload");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticate);
+router.get('/', faultRequest_controller_1.getFaultRequests);
+router.get('/:id', faultRequest_controller_1.getFaultRequestById);
+router.post('/', faultRequest_controller_1.createFaultRequest);
+router.put('/:id', faultRequest_controller_1.updateFaultRequest);
+router.delete('/:id', faultRequest_controller_1.deleteFaultRequest);
+router.post('/:id/media', upload_1.upload.array('files', 5), faultRequest_controller_1.uploadMedia);
+exports.default = router;
